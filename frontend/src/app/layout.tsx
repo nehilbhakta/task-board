@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Inter } from "next/font/google";
 import Link from "next/link";
@@ -5,9 +6,34 @@ import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
 
-export const metadata = {
+export const metadata: Metadata = {
+  metadataBase: new URL("https://nehilbhakta-taskboard.vercel.app"),
   title: "TaskBoard",
-  description: "Boards, lists, and cards — drag a card to move it.",
+  description:
+    "A Trello-style task board built end to end: boards, lists and cards with drag-and-drop, priorities, due dates, labels, search and filtering. FastAPI + SQLAlchemy backend, Next.js 15 / React 19 frontend.",
+  openGraph: {
+    title: "TaskBoard",
+    description:
+      "A Trello-style task board built end to end: boards, lists and cards with drag-and-drop, priorities, due dates, labels, search and filtering. FastAPI + SQLAlchemy backend, Next.js 15 / React 19 frontend.",
+    url: "https://nehilbhakta-taskboard.vercel.app",
+    siteName: "TaskBoard",
+    type: "website",
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "TaskBoard — boards, lists and cards with drag-and-drop",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "TaskBoard",
+    description:
+      "Boards, lists, and cards — drag a card to move it. FastAPI + Next.js 15, live on Vercel + Render.",
+    images: ["/opengraph-image"],
+  },
   icons: { icon: "/icon.svg" },
 };
 
