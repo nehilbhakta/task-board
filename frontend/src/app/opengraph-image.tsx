@@ -40,7 +40,7 @@ export default async function Image() {
               fontWeight: 800,
             }}
           >
-            ✓
+            T
           </div>
           <div style={{ fontSize: "34px", fontWeight: 800, letterSpacing: "-0.02em" }}>
             TaskBoard
@@ -80,7 +80,7 @@ export default async function Image() {
             }}
           >
             <div style={{ fontSize: "22px", opacity: 0.85 }}>Drag-and-drop</div>
-            <div style={{ fontSize: "52px", fontWeight: 800 }}>Saves instantly</div>
+            <div style={{ fontSize: "44px", fontWeight: 800 }}>Saves instantly</div>
           </div>
           <div
             style={{
@@ -94,7 +94,7 @@ export default async function Image() {
             }}
           >
             <div style={{ fontSize: "22px", color: "#5b5a75" }}>Database</div>
-            <div style={{ fontSize: "52px", fontWeight: 800 }}>SQLite → Postgres</div>
+            <div style={{ fontSize: "44px", fontWeight: 800 }}>SQLite → Postgres</div>
           </div>
           <div
             style={{
@@ -108,7 +108,7 @@ export default async function Image() {
             }}
           >
             <div style={{ fontSize: "22px", color: "#5b5a75" }}>Live on</div>
-            <div style={{ fontSize: "52px", fontWeight: 800 }}>Vercel + Render</div>
+            <div style={{ fontSize: "44px", fontWeight: 800 }}>Vercel + Render</div>
           </div>
         </div>
       </div>
