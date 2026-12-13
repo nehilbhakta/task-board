@@ -1,4 +1,11 @@
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+// Browser fetches use the same origin ("" + /api/...), proxied to the
+// backend by the rewrite in next.config.ts — no CORS, works on preview
+// deployments too. Server-side code (none today) would call the backend
+// directly.
+export const API_URL =
+  typeof window === "undefined"
+    ? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"
+    : "";
 
 export type Card = {
   id: number;
