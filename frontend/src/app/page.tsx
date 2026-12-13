@@ -47,6 +47,7 @@ export default function HomePage() {
   return (
     <>
       <section className="hero">
+        <p className="eyebrow">TaskBoard</p>
         <h1>Your boards</h1>
         <p className="tagline">Boards, lists, and cards — drag a card to move it.</p>
       </section>
@@ -77,9 +78,9 @@ export default function HomePage() {
       ) : (
         <div className="board-grid">
           {boards.map((board) => {
-            const total = board.lists.reduce((n, list) => n + list.cards.length, 0);
+            const total = board.lists.reduce((n, list) => n + list.cards.filter((c) => !c.archived).length, 0);
             const doneList = board.lists.find((list) => list.title.trim().toLowerCase() === "done");
-            const done = doneList ? doneList.cards.length : null;
+            const done = doneList ? doneList.cards.filter((c) => !c.archived).length : null;
             const progress = done === null || total === 0 ? null : Math.round((done / total) * 100);
             return (
               <div key={board.id} className="board-card">

@@ -3,7 +3,7 @@
 from datetime import date, timedelta
 
 from .database import Base, SessionLocal, engine
-from .models import Board, BoardList, Card
+from .models import Activity, Board, BoardList, Card, ChecklistItem, Comment
 
 SAMPLES = {
     "Backlog": [
@@ -35,13 +35,14 @@ def main() -> None:
         db.add(board)
         db.flush()
         today = date.today()
+        assignees = ["Nehil Bhakta", "Priya Shah", "Marcus Lee", "Sofia Reyes"]
+        seeded_cards = []
         for list_position, (list_title, cards) in enumerate(SAMPLES.items()):
             board_list = BoardList(board_id=board.id, title=list_title, position=list_position)
             db.add(board_list)
             db.flush()
             for card_position, (title, description, priority, labels, day_offset) in enumerate(cards):
-                db.add(
-                    Card(
+                card = Card(
                         list_id=board_list.id,
                         title=title,
                         description=description,
@@ -49,8 +50,24 @@ def main() -> None:
                         due_date=today + timedelta(days=day_offset),
                         labels=labels,
                         position=card_position,
-                    )
+                        assignee=assignees[(list_position + card_position) % len(assignees)],
                 )
+                db.add(card)
+                seeded_cards.append(card)
+        db.flush()
+        for card in seeded_cards:
+            db.add(Activity(card_id=card.id, action="Card created"))
+        if seeded_cards:
+            focus = seeded_cards[2] if len(seeded_cards) > 2 else seeded_cards[0]
+            for pos, (title, done) in enumerate([
+                ("Sketch the form layout", True),
+                ("Add client-side validation", True),
+                ("Wire up error states", False),
+                ("Test with a declined card", False),
+            ]):
+                db.add(ChecklistItem(card_id=focus.id, title=title, done=done, position=pos))
+            db.add(Comment(card_id=focus.id, author="Priya Shah", body="Validation copy is ready in the design file — shout if the error states need anything else."))
+            db.add(Activity(card_id=focus.id, action="Comment added"))
         db.commit()
         print(f"Seeded board '{board.title}' with {sum(len(v) for v in SAMPLES.values())} cards.")
     finally:

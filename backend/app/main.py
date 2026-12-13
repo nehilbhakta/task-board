@@ -4,11 +4,33 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from sqlalchemy import inspect, text
+
 from .database import Base, engine
 from .routers import boards, cards, lists
 from .seed import main as seed_demo_data
 
 Base.metadata.create_all(bind=engine)
+
+
+def _migrate_card_columns() -> None:
+    """create_all adds new tables but not new columns on existing tables.
+
+    The deployed demo DB may predate assignee/archived, so add them in place.
+    Works on SQLite and PostgreSQL; no-op when columns already exist.
+    """
+    columns = {col["name"] for col in inspect(engine).get_columns("cards")}
+    additions = {
+        "assignee": "VARCHAR(120) DEFAULT '' NOT NULL",
+        "archived": "BOOLEAN DEFAULT FALSE NOT NULL",
+    }
+    with engine.begin() as conn:
+        for name, ddl in additions.items():
+            if name not in columns:
+                conn.execute(text(f"ALTER TABLE cards ADD COLUMN {name} {ddl}"))
+
+
+_migrate_card_columns()
 
 
 @asynccontextmanager
