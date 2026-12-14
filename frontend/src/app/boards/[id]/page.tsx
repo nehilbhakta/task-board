@@ -3,7 +3,14 @@
 import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import CardDialog from "@/components/CardDialog";
-import { api, formatDate, initials, labelsOf, type Board, type Card } from "@/lib/api";
+import AiPanel from "@/components/AiPanel";
+import {
+  aiApi, api, formatDate, initials, labelsOf, pct,
+  type AiAssignee, type AiDuplicate, type AiSuggestion, type Board, type Card,
+} from "@/lib/api";
+
+type QuickAi = { suggestion: AiSuggestion; duplicates: AiDuplicate[]; assignee: AiAssignee };
+type PendingMeta = { labels: string[]; priority: Card["priority"] | ""; assignee: string };
 
 function dueStatus(dueDate: string | null, done: boolean): "overdue" | "today" | "" {
   if (!dueDate || done) return "";
@@ -32,6 +39,10 @@ export default function BoardPage({ params }: { params: Promise<{ id: string }> 
   const [dropTarget, setDropTarget] = useState<{ cardId: number; before: boolean } | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Card | null>(null);
   const [monthOffset, setMonthOffset] = useState(0);
+  const [showAi, setShowAi] = useState(false);
+  const [quickAi, setQuickAi] = useState<Record<number, QuickAi>>({});
+  const [pendingMeta, setPendingMeta] = useState<Record<number, PendingMeta>>({});
+  const aiTimers = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
   const searchRef = useRef<HTMLInputElement>(null);
   const quickAddRefs = useRef<Record<number, HTMLInputElement | null>>({});
   const deleteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -83,9 +94,45 @@ export default function BoardPage({ params }: { params: Promise<{ id: string }> 
   async function createCard(listId: number) {
     const title = (newCardTitle[listId] ?? "").trim();
     if (!title) return;
-    await api.createCard(listId, { title });
+    const meta = pendingMeta[listId];
+    await api.createCard(listId, {
+      title,
+      ...(meta?.labels.length ? { labels: meta.labels.join(",") } : {}),
+      ...(meta?.priority ? { priority: meta.priority } : {}),
+      ...(meta?.assignee ? { assignee: meta.assignee } : {}),
+    });
     setNewCardTitle((prev) => ({ ...prev, [listId]: "" }));
+    setQuickAi((prev) => { const next = { ...prev }; delete next[listId]; return next; });
+    setPendingMeta((prev) => { const next = { ...prev }; delete next[listId]; return next; });
     await load();
+  }
+
+  // Debounced AI check while typing a new card title: label/priority
+  // suggestion, duplicate warning, assignee recommendation. Suggestions
+  // only apply when the user clicks a chip — never silently.
+  function onQuickTitle(listId: number, title: string) {
+    setNewCardTitle((prev) => ({ ...prev, [listId]: title }));
+    if (aiTimers.current[listId]) clearTimeout(aiTimers.current[listId]);
+    if (title.trim().length < 8) return;
+    aiTimers.current[listId] = setTimeout(async () => {
+      try {
+        const [suggestion, dup, assignee] = await Promise.all([
+          aiApi.suggest(title.trim(), "", boardId),
+          aiApi.duplicates(boardId, title.trim()),
+          aiApi.recommendAssignee(boardId, title.trim(), "", ""),
+        ]);
+        setQuickAi((prev) => ({ ...prev, [listId]: { suggestion, duplicates: dup.duplicates, assignee } }));
+      } catch { /* AI backend not deployed yet — quick-add still works */ }
+    }, 600);
+  }
+
+  function toggleMetaLabel(listId: number, label: string) {
+    setPendingMeta((prev) => {
+      const meta = prev[listId] ?? { labels: [], priority: "" as const, assignee: "" };
+      const labels = meta.labels.includes(label)
+        ? meta.labels.filter((l) => l !== label) : [...meta.labels, label];
+      return { ...prev, [listId]: { ...meta, labels } };
+    });
   }
 
   async function handleDrop(event: React.DragEvent, listId: number, position: number) {
@@ -155,12 +202,21 @@ export default function BoardPage({ params }: { params: Promise<{ id: string }> 
         <button type="button" className="secondary" onClick={() => setShowArchived((v) => !v)}>
           Archived ({archivedCards.length})
         </button>
+        <button type="button" className={showAi ? "" : "secondary"} onClick={() => setShowAi((v) => !v)}>
+          AI insights
+        </button>
         <span className="shortcut-hint"><kbd>/</kbd> search · <kbd>n</kbd> new card · <kbd>c</kbd> calendar</span>
         <form onSubmit={createList} className="row" style={{ marginLeft: "auto" }}>
           <input value={newListTitle} onChange={(e) => setNewListTitle(e.target.value)} placeholder="New list title" aria-label="New list title" />
           <button type="submit">Add list</button>
         </form>
       </div>
+
+      {showAi && (
+        <AiPanel boardId={boardId}
+          cards={board.lists.flatMap((list) => list.cards)}
+          onOpenCard={setSelectedCard} />
+      )}
 
       {view === "calendar" ? (
         <section className="calendar" aria-label="Calendar">
@@ -253,11 +309,57 @@ export default function BoardPage({ params }: { params: Promise<{ id: string }> 
                 <div className="quick-add">
                   <input ref={(el) => { quickAddRefs.current[list.id] = el; }}
                     value={newCardTitle[list.id] ?? ""}
-                    onChange={(e) => setNewCardTitle((prev) => ({ ...prev, [list.id]: e.target.value }))}
+                    onChange={(e) => onQuickTitle(list.id, e.target.value)}
                     placeholder="New card title" aria-label={`New card title for ${list.title}`}
                     onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); createCard(list.id); } }} />
                   <button type="button" onClick={() => createCard(list.id)}>Add</button>
                 </div>
+                {quickAi[list.id] && (newCardTitle[list.id] ?? "").trim().length >= 8 && (
+                  <div className="quick-ai" aria-label="AI suggestions">
+                    <span className="ai-badge">AI</span>
+                    {quickAi[list.id].suggestion.labels.map(({ label, confidence }) => (
+                      <button key={label} type="button"
+                        className={`ai-chip${pendingMeta[list.id]?.labels.includes(label) ? " selected" : ""}`}
+                        title={`Suggested label, ${pct(confidence)} confidence`}
+                        onClick={() => toggleMetaLabel(list.id, label)}>
+                        {label} {pct(confidence)}
+                      </button>
+                    ))}
+                    <button type="button"
+                      className={`ai-chip${pendingMeta[list.id]?.priority ? " selected" : ""}`}
+                      title="Suggested priority"
+                      onClick={() => setPendingMeta((prev) => ({
+                        ...prev,
+                        [list.id]: {
+                          ...(prev[list.id] ?? { labels: [], priority: "" as const, assignee: "" }),
+                          priority: quickAi[list.id].suggestion.priority.value as Card["priority"],
+                        },
+                      }))}>
+                      {quickAi[list.id].suggestion.priority.value} priority{" "}
+                      {pct(quickAi[list.id].suggestion.priority.confidence)}
+                    </button>
+                    {quickAi[list.id].assignee.recommendations[0] && (
+                      <button type="button"
+                        className={`ai-chip${pendingMeta[list.id]?.assignee ? " selected" : ""}`}
+                        title="Recommended assignee from similar past cards"
+                        onClick={() => setPendingMeta((prev) => ({
+                          ...prev,
+                          [list.id]: {
+                            ...(prev[list.id] ?? { labels: [], priority: "" as const, assignee: "" }),
+                            assignee: quickAi[list.id].assignee.recommendations[0].assignee,
+                          },
+                        }))}>
+                        @{quickAi[list.id].assignee.recommendations[0].assignee}{" "}
+                        {pct(quickAi[list.id].assignee.recommendations[0].confidence)}
+                      </button>
+                    )}
+                    {quickAi[list.id].duplicates.map((dup) => (
+                      <p key={dup.card_id} className="ai-dupe">
+                        Possible duplicate ({pct(dup.similarity)} similar): “{dup.title}”
+                      </p>
+                    ))}
+                  </div>
+                )}
               </section>
             );
           })}
@@ -288,7 +390,7 @@ export default function BoardPage({ params }: { params: Promise<{ id: string }> 
       )}
 
       {selectedCard && (
-        <CardDialog card={selectedCard}
+        <CardDialog card={selectedCard} boardId={boardId}
           onClose={() => setSelectedCard(null)}
           onSaved={async () => { setSelectedCard(null); await load(); }}
           onDeleteRequest={requestDelete} />

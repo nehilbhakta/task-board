@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import inspect, text
 
 from .database import Base, engine
-from .routers import boards, cards, lists
+from .routers import ai, boards, cards, lists
 from .seed import main as seed_demo_data
 
 Base.metadata.create_all(bind=engine)
@@ -60,6 +60,7 @@ app.add_middleware(
 app.include_router(boards.router)
 app.include_router(lists.router)
 app.include_router(cards.router)
+app.include_router(ai.router)
 
 
 @app.get("/api/health")

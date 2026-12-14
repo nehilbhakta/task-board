@@ -85,3 +85,76 @@ export function labelsOf(card: Card): string[] {
 export function initials(name: string): string {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0].toUpperCase()).join("") || "?";
 }
+
+// --- AI features (local scikit-learn models; see README "AI/ML features") ---
+export type AiSuggestion = {
+  labels: { label: string; confidence: number }[];
+  priority: { value: string; confidence: number; distribution: Record<string, number> };
+  evidence_terms: string[];
+  training_examples: number;
+  model: string;
+};
+export type AiSearchResult = { card_id: number; title: string; score: number; matched_terms: string[] };
+export type AiDuplicate = { card_id: number; title: string; similarity: number; likely_duplicate: boolean };
+export type AiEffort = {
+  estimated_hours: number; range_hours: [number, number]; suggested_due_in_days: number;
+  holdout_mae_hours: number; feature_importances: Record<string, number>; model: string;
+};
+export type AiAssignee = {
+  recommendations: { assignee: string; confidence: number }[];
+  evidence: { card_id: number; title: string; assignee: string; similarity: number }[];
+  model: string;
+};
+export type AiAnalytics = {
+  lists: { list_id: number; title: string; cards: number; overdue: number; high_priority: number; wip_share: number }[];
+  assignee_workload: { assignee: string; open_cards: number }[];
+  risky_cards: { card_id: number; title: string; list: string; assignee: string; risk: number; factors: string[] }[];
+  insight: string;
+  model: string;
+};
+export type AiSentiment = {
+  sentiment: string; confidence: number; distribution: Record<string, number>;
+  flags: string[]; evidence_terms: string[]; model: string;
+};
+export type AiFlaggedComment = AiSentiment & {
+  card_id: number; card_title: string; comment_id: number; author: string; body: string;
+};
+export type AiAssistantResult = {
+  summary: string; bullets?: string[]; subtasks?: string[]; provider: string;
+};
+export type AiModelInfo = {
+  provider: string; llm_configured: boolean;
+  models: { feature: string; technique: string; training_examples?: number;
+            holdout_accuracy?: number; holdout_mae_hours?: number; note?: string }[];
+};
+
+export const aiApi = {
+  suggest: (title: string, description: string, boardId: number) =>
+    request<AiSuggestion>("/api/ai/suggest", { method: "POST", body: JSON.stringify({ title, description, board_id: boardId }) }),
+  search: (boardId: number, q: string) =>
+    request<{ query: string; results: AiSearchResult[]; model: string }>(
+      `/api/boards/${boardId}/ai/search?q=${encodeURIComponent(q)}`),
+  duplicates: (boardId: number, title: string, description = "") =>
+    request<{ duplicates: AiDuplicate[]; model: string }>("/api/ai/duplicates",
+      { method: "POST", body: JSON.stringify({ board_id: boardId, title, description }) }),
+  predictEffort: (title: string, description: string, labels: string, priority: string, checklistTotal = 0) =>
+    request<AiEffort>("/api/ai/predict-effort", { method: "POST",
+      body: JSON.stringify({ title, description, labels, priority, checklist_total: checklistTotal }) }),
+  recommendAssignee: (boardId: number, title: string, description: string, labels: string) =>
+    request<AiAssignee>("/api/ai/recommend-assignee", { method: "POST",
+      body: JSON.stringify({ board_id: boardId, title, description, labels }) }),
+  analytics: (boardId: number) => request<AiAnalytics>(`/api/boards/${boardId}/ai/analytics`),
+  flaggedComments: (boardId: number) =>
+    request<{ flagged: AiFlaggedComment[] }>(`/api/boards/${boardId}/ai/flagged-comments`),
+  commentSentiment: (cardId: number) =>
+    request<{ comments: (AiSentiment & { comment_id: number; author: string })[] }>(
+      `/api/cards/${cardId}/ai/comment-sentiment`),
+  assistant: (boardId: number, action: "summarize" | "risks" | "breakdown", cardId?: number) =>
+    request<AiAssistantResult>(`/api/boards/${boardId}/ai/assistant`,
+      { method: "POST", body: JSON.stringify({ action, card_id: cardId ?? null }) }),
+  modelInfo: () => request<AiModelInfo>("/api/ai/model-info"),
+};
+
+export function pct(value: number): string {
+  return `${Math.round(value * 100)}%`;
+}
