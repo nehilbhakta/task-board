@@ -17,6 +17,73 @@ in the way.
 - Search cards by text, and filter by priority or label
 - A seeded demo board ("Product Launch") with realistic software-project cards, so the
   app is useful on first run
+- **Eight AI/ML features** running locally with scikit-learn (no API key) — see
+  [AI/ML features](#aiml-features) below
+
+## AI/ML features
+
+Eight AI features, all running **in-process with scikit-learn** — no external
+API key, no network call, small enough for a free-tier dyno. Every suggestion
+shows a confidence score and its evidence, and **nothing is applied silently**:
+the user clicks a chip to accept, or ignores it. That human-in-the-loop design
+is deliberate — and corrections become training data (see below).
+
+| # | Feature | Technique | Where it shows |
+|---|---------|-----------|----------------|
+| 1 | Auto-label + auto-priority | TF-IDF (word 1–2 grams) → one-vs-rest logistic regression for labels, logistic regression for priority | Chips while typing a new card; "Suggest" in card detail |
+| 2 | Semantic search | TF-IDF vectors + cosine similarity over card title/description/labels | AI insights panel, "Search by meaning" |
+| 3 | Board assistant | Extractive summarisation + template generation over live board data, behind a provider interface | "Summarise board", "What is at risk?", "Break into subtasks" |
+| 4 | Effort prediction | Random forest regressor over card features (text length, labels, priority, checklist size, complexity keywords) | "Estimate effort" in card detail, with range + suggested due date |
+| 5 | Duplicate detection | TF-IDF cosine similarity against existing cards, thresholded | Warning while typing a new card title |
+| 6 | Assignee recommendation | Similarity-weighted vote over past cards ("who did similar work?") with evidence cards | Chip while typing; "Recommend assignee" in card detail |
+| 7 | Workload / bottleneck analytics | Per-list WIP + overdue counts; explainable weighted risk score per card | AI insights panel |
+| 8 | Comment sentiment / urgency | TF-IDF + logistic regression (frustrated / blocked / urgent / positive / neutral) + urgency lexicon | Flag pills on comments; flagged-comments list |
+
+### How to talk about it (design decisions)
+
+- **Data**: classifiers train on a small hand-written seed corpus
+  (`backend/app/ai/training_data.py`) **plus the board's own cards**, retrained
+  per request. Every label/priority/assignee a user sets or corrects becomes a
+  new training example — a simple feedback loop that adapts to the team's
+  vocabulary. At real scale this becomes a persisted model retrained on a
+  schedule from labelled history, with a proper train/validation split.
+- **Why TF-IDF + logistic regression, not an LLM**: the tasks are
+  classification/retrieval over short text; a linear model is fast, free,
+  explainable (evidence terms, probabilities), and runs anywhere. Dense
+  embeddings would slot into the same cosine-similarity interface for search /
+  duplicates / assignee — the API contract would not change.
+- **Evaluation**: `GET /api/ai/model-info` reports holdout accuracy for the
+  priority/sentiment classifiers and holdout MAE (hours) for the effort model,
+  computed on the seed corpora. Small data, so treat the numbers as indicative;
+  the point is the evaluation harness exists. The effort model trains on
+  synthetic history with a known generating process; in production it would
+  train on completed-card actuals (created → Done timestamps) with the same
+  feature pipeline.
+- **Assistant honesty**: the assistant is **not** an LLM by default — it is
+  extractive summarisation over live board data, and every response names its
+  provider (`local-extractive`). Setting `TASKBOARD_LLM_PROVIDER=openai` and
+  `OPENAI_API_KEY` plugs an LLM into the same interface, with automatic
+  fallback to the local provider on any error. It never claims to be an LLM
+  when it is not.
+- **Guardrails**: suggestions are overridable, confidence is always shown,
+  duplicate/risk flags explain *why* (matched terms, risk factors), and no AI
+  endpoint mutates a card.
+
+### AI endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/ai/model-info` | Models, techniques, training sizes, holdout metrics |
+| POST | `/api/ai/suggest` | Label + priority suggestion with confidences |
+| GET | `/api/boards/{id}/ai/search?q=` | Semantic (TF-IDF cosine) search |
+| POST | `/api/ai/duplicates` | Near-duplicate cards for a draft title |
+| POST | `/api/ai/predict-effort` | Effort estimate (hours, range, MAE, importances) |
+| POST | `/api/ai/recommend-assignee` | Assignee recommendation with evidence cards |
+| GET | `/api/boards/{id}/ai/analytics` | Workload, bottleneck, at-risk cards |
+| POST | `/api/ai/sentiment` | Comment sentiment / urgency flags |
+| GET | `/api/boards/{id}/ai/flagged-comments` | Frustrated/blocked/urgent comments |
+| POST | `/api/boards/{id}/ai/assistant` | `summarize` / `risks` / `breakdown` |
+
 
 ## Tech stack
 
@@ -25,6 +92,7 @@ in the way.
 | Frontend | Next.js 15 (App Router), React 19, TypeScript, custom CSS |
 | Backend  | FastAPI, SQLAlchemy, Pydantic |
 | Database | SQLite by default, PostgreSQL via `DATABASE_URL` |
+| ML       | scikit-learn (TF-IDF, logistic regression, random forest) |
 | Tests    | pytest (backend) |
 
 ## Project structure
