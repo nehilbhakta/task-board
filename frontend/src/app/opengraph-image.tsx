@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 
 export const runtime = "edge";
 
-export const alt = "TaskBoard — boards, lists and cards with drag-and-drop";
+export const alt = "TaskBoard — artificial-intelligence-powered boards, lists and cards";
 export const size = {
   width: 1200,
   height: 630,
@@ -59,11 +59,10 @@ export default async function Image() {
               letterSpacing: "-0.02em",
             }}
           >
-            Boards, lists, and cards — drag a card to move it.
+            Boards that organise themselves with artificial intelligence.
           </div>
           <div style={{ fontSize: "28px", color: "#5b5a75", lineHeight: 1.4 }}>
-            A Trello-style task board built end to end: priorities, due dates,
-            labels, search and filtering — no UI component library.
+            Automatic labels and priority, semantic search, effort estimates, duplicate detection, and a board assistant — built end to end.
           </div>
         </div>
 
@@ -79,8 +78,8 @@ export default async function Image() {
               color: "#ffffff",
             }}
           >
-            <div style={{ fontSize: "22px", opacity: 0.85 }}>Drag-and-drop</div>
-            <div style={{ fontSize: "44px", fontWeight: 800 }}>Saves instantly</div>
+            <div style={{ fontSize: "22px", opacity: 0.85 }}>Artificial intelligence</div>
+            <div style={{ fontSize: "44px", fontWeight: 800 }}>8 ML features live</div>
           </div>
           <div
             style={{
@@ -93,8 +92,8 @@ export default async function Image() {
               border: "2px solid #dddcef",
             }}
           >
-            <div style={{ fontSize: "22px", color: "#5b5a75" }}>Database</div>
-            <div style={{ fontSize: "44px", fontWeight: 800 }}>SQLite → Postgres</div>
+            <div style={{ fontSize: "22px", color: "#5b5a75" }}>Backend tests</div>
+            <div style={{ fontSize: "44px", fontWeight: 800 }}>17 passing</div>
           </div>
           <div
             style={{
