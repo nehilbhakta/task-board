@@ -214,3 +214,27 @@ html[data-theme="dark"] .count{background:var(--surface-2)}
 .ai-dupe{flex-basis:100%;margin:0;color:var(--amber);background:var(--amber-bg);border-radius:8px;padding:7px 10px;font-size:.82rem;font-weight:550}
 .ai-card-section .ai-block{background:var(--bg)}
 @media (max-width:760px){.ai-search{flex-direction:column}.ai-bar-row{grid-template-columns:76px 1fr auto}}
+
+/* Polish pass (Dec 2026): depth, focus, motion — clean SaaS direction */
+::selection{background:var(--accent-soft)}
+body{background:radial-gradient(900px 420px at 50% -180px,var(--accent-soft),transparent 65%),var(--bg)}
+header.site{backdrop-filter:saturate(1.4) blur(10px);background:color-mix(in srgb,var(--surface) 86%,transparent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.hero h1{font-size:2.15rem}
+.hero .tagline{max-width:640px}
+.create-panel,.board-card,.ai-panel,.calendar,.archived-panel{border-radius:16px}
+.board-card{position:relative;overflow:hidden}
+.board-card::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,var(--accent),#8b7cf0,#38b2ac)}
+.board-card:hover{transform:translateY(-2px)}
+.progress span{background:linear-gradient(90deg,var(--accent),#38b2ac)}
+.column{border-radius:14px;box-shadow:inset 0 1px 0 color-mix(in srgb,var(--surface) 60%,transparent)}
+.task-card{transition:border-color .12s,box-shadow .15s,transform .15s}
+.task-card:hover{transform:translateY(-1px)}
+.task-card:active{cursor:grabbing}
+button{transition:background .12s,border-color .12s,transform .08s}
+button:active{transform:translateY(1px)}
+.ai-panel{background:linear-gradient(180deg,color-mix(in srgb,var(--accent-soft) 45%,var(--surface)),var(--surface) 120px)}
+.ai-badge{border:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
+.columns::-webkit-scrollbar{height:8px}
+.columns::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:999px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}

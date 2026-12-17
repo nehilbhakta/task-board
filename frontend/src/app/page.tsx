@@ -49,7 +49,7 @@ export default function HomePage() {
       <section className="hero">
         <p className="eyebrow">TaskBoard</p>
         <h1>Your boards</h1>
-        <p className="tagline">Boards, lists, and cards — drag a card to move it.</p>
+        <p className="tagline">Boards, lists, and cards with built-in artificial intelligence — automatic labels, semantic search, effort estimates, and a board assistant. Drag a card to move it.</p>
       </section>
       {error && <p className="error">{error}</p>}
 

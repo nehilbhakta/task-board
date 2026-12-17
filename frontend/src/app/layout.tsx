@@ -11,11 +11,11 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://nehilbhakta-taskboard.vercel.app"),
   title: "TaskBoard",
   description:
-    "A Trello-style task board built end to end: boards, lists and cards with drag-and-drop, priorities, due dates, labels, search and filtering. FastAPI + SQLAlchemy backend, Next.js 15 / React 19 frontend.",
+    "An artificial-intelligence-powered task board built end to end: boards, lists and cards with drag-and-drop, checklists, comments, calendar view, plus eight machine-learning features — automatic labels and priority, semantic search, effort prediction, duplicate detection, assignee recommendation, workload analytics, comment sentiment, and a board assistant. FastAPI backend, Next.js frontend.",
   openGraph: {
     title: "TaskBoard",
     description:
-      "A Trello-style task board built end to end: boards, lists and cards with drag-and-drop, priorities, due dates, labels, search and filtering. FastAPI + SQLAlchemy backend, Next.js 15 / React 19 frontend.",
+      "An artificial-intelligence-powered task board built end to end: boards, lists and cards with drag-and-drop, checklists, comments, calendar view, plus eight machine-learning features — automatic labels and priority, semantic search, effort prediction, duplicate detection, assignee recommendation, workload analytics, comment sentiment, and a board assistant. FastAPI backend, Next.js frontend.",
     url: "https://nehilbhakta-taskboard.vercel.app",
     siteName: "TaskBoard",
     type: "website",
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "TaskBoard",
     description:
-      "Boards, lists, and cards — drag a card to move it. FastAPI + Next.js 15, live on Vercel + Render.",
+      "Artificial-intelligence-powered boards with automatic labels, semantic search, and effort estimates. FastAPI + Next.js, live on Vercel + Render.",
     images: ["/opengraph-image"],
   },
   icons: { icon: "/icon.svg" },
